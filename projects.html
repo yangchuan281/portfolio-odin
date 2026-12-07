@@ -63,6 +63,7 @@ setTimeout(function () {
     <nav class="nav__links" id="navLinks" aria-label="Sections">
       <a href="index.html#about"   data-i18n="nav.about">about</a>
       <a href="projects.html" class="is-active" data-i18n="nav.work">work</a>
+      <a href="/blog/notes/" data-i18n="nav.notes">notes</a>
       <a href="index.html#stack"   data-i18n="nav.stack">stack</a>
       <a href="index.html#contact" data-i18n="nav.contact">contact</a>
     </nav>
@@ -264,6 +265,74 @@ setTimeout(function () {
       </a>
 
     </div>
+  </section>
+
+  <!-- ══════════════════ GROUP 3 — public notes ══════════════════
+       Three of the thirteen weekly notes are published verbatim, with the
+       annotation layer stripped. They are the part of the study log that
+       stands alone: mechanism first, then a lab you can replay. -->
+  <section class="pgroup" aria-labelledby="g3">
+    <p class="pgroup__h" id="g3"><b>03</b> <span data-i18n="idx.g3">notes · published without annotations</span></p>
+
+    <div class="pcards pcards--3">
+
+      <a class="pcard reveal" href="/blog/notes/06-docker/">
+        <div class="pcard__top">
+          <span class="pcard__no">N1</span>
+          <span class="pill pill--live" data-i18n="n.pill">public</span>
+        </div>
+        <h3 class="pcard__title">containers · docker</h3>
+        <p class="pcard__desc" data-i18n="n1.d">
+          What a container actually is — namespaces, cgroups, a shared kernel — then images,
+          volumes and a multi-stage build that runs from a clean host.
+        </p>
+        <ul class="chips"><li>namespaces</li><li>cgroups</li><li>Dockerfile</li></ul>
+        <div class="pcard__foot">
+          <span>week 06 · <span data-i18n="n.kind">reading note</span></span>
+          <span class="pcard__go"><span data-i18n="pcard.read">read the note</span> <i>→</i></span>
+        </div>
+      </a>
+
+      <a class="pcard reveal" style="--d:.05s" href="/blog/notes/07-kubernetes/">
+        <div class="pcard__top">
+          <span class="pcard__no">N2</span>
+          <span class="pill pill--live" data-i18n="n.pill">public</span>
+        </div>
+        <h3 class="pcard__title">kubernetes</h3>
+        <p class="pcard__desc" data-i18n="n2.d">
+          Control plane vs. node, then the objects in the order you meet them: pod, deployment,
+          service, ingress — each one traced through the scheduler and the kubelet.
+        </p>
+        <ul class="chips"><li>kubeadm</li><li>deployment</li><li>service</li><li>ingress</li></ul>
+        <div class="pcard__foot">
+          <span>week 07 · <span data-i18n="n.kind">reading note</span></span>
+          <span class="pcard__go"><span data-i18n="pcard.read">read the note</span> <i>→</i></span>
+        </div>
+      </a>
+
+      <a class="pcard reveal" style="--d:.1s" href="/blog/notes/09-cicd/">
+        <div class="pcard__top">
+          <span class="pcard__no">N3</span>
+          <span class="pill pill--live" data-i18n="n.pill">public</span>
+        </div>
+        <h3 class="pcard__title">ci/cd pipeline</h3>
+        <p class="pcard__desc" data-i18n="n3.d">
+          Lint → test → build → scan → deploy, with the gate that stops a bad image from
+          reaching the box, and the rollback that has to work when it does.
+        </p>
+        <ul class="chips"><li>actions</li><li>registry</li><li>rollback</li></ul>
+        <div class="pcard__foot">
+          <span>week 09 · <span data-i18n="n.kind">reading note</span></span>
+          <span class="pcard__go"><span data-i18n="pcard.read">read the note</span> <i>→</i></span>
+        </div>
+      </a>
+
+    </div>
+
+    <p class="repos__note reveal" data-i18n-html="n.more">
+      These three are the notes I would hand to someone who asked what I actually know about
+      running systems. The full thirteen-week log — wrong turns included — stays behind a login.
+    </p>
   </section>
 
   <p class="repos__note reveal" data-i18n-html="idx.note">
