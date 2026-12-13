@@ -1,4 +1,4 @@
-# Dwarf Tiger · Portfolio
+# Xiuhu · Portfolio
 
 终端风格的多页静态个人作品集：无框架、无 CDN、无运行时依赖。Docker + Nginx 承载，
 一条命令发布到自己服务器。

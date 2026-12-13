@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   Dwarf Tiger — portfolio interactions
+   Xiuhu — portfolio interactions
    No dependencies. Everything degrades gracefully if JS fails:
    content is in the HTML, so nothing critical depends on JS.
    ═══════════════════════════════════════════════════════════════ */
