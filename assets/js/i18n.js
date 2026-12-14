@@ -17,6 +17,7 @@
   var KEY = 'odin-lang';
 
   var ZH = {
+    'nav.home':'首页','nav.demo':'演示','nav.status':'状态','nav.cv':'项目简历',
     /* ── document ─────────────────────────────────────────── */
     'doc.title': '绣虎 — 网络工程 · 平台与 DevOps',
     'doc.desc': '绣虎——网络工程大三在读，方向是平台工程与 DevOps。三个系统、四份故障演练，每个数字背后都有一条能重跑的命令。',
@@ -27,7 +28,7 @@
     'hero.name': '绣虎',
 
     'nav.about': '关于',
-    'nav.work': '作品',
+    'nav.work': '项目',
     'nav.notes': '笔记',
     'nav.repos': '仓库',
     'nav.stack': '技术栈',
@@ -408,7 +409,7 @@
 
     var saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) {}
-    apply(saved === 'zh' ? 'zh' : 'en');
+    apply(saved || (/^zh/i.test(navigator.language) ? 'zh' : 'en'));
 
     function toggle() {
       apply(document.documentElement.getAttribute('lang') === 'zh' ? 'en' : 'zh');

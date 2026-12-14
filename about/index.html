@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>关于我 · Xiuhu About</title>
+<meta name="description" data-i18n-doc="doc.desc" content="Xiuhu — third-year network engineering student building toward platform and DevOps engineering. Three systems, real failure drills, numbers you can re-run.">
+<meta name="author" content="Xiuhu">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#06070a">
+
+<!-- DOMAIN: every absolute URL on this page comes from the block below.
+     Run `./set-domain.sh your.domain` once before deploying; deploy.sh
+     refuses to publish while the placeholder is still here. -->
+<link rel="canonical" href="https://lowtighter.icu/about/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lowtighter.icu/about/">
+<meta property="og:title" content="关于我 · Xiuhu About">
+<meta property="og:description" data-i18n-doc="doc.desc" content="Third-year network engineering student. Three systems, four failure drills, numbers you can re-run.">
+<meta property="og:image" content="https://lowtighter.icu/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lowtighter.icu/assets/img/og.png">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306070a'/%3E%3Ctext x='32' y='44' font-family='monospace' font-size='26' font-weight='700' fill='%2335e0a1' text-anchor='middle'%3E虎%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="/assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/style.css">
+
+<script>
+/* Theme + language boot — applied before first paint so there is no flash. */
+(function () {
+  var t = null, l = null;
+  try { t = localStorage.getItem('odin-theme'); l = localStorage.getItem('odin-lang'); } catch (e) {}
+  document.documentElement.setAttribute('data-theme', (t === 'light' || t === 'dark') ? t : 'dark');
+  document.documentElement.setAttribute('lang', l || (/^zh/i.test(navigator.language) ? 'zh' : 'en'));
+})();
+</script>
+<!-- Reveal-on-scroll hides content, so it may only stay armed while
+     main.js is alive. This flag is undone automatically if main.js never
+     reports ready — a failed script can never leave a blank page. -->
+<script>
+document.documentElement.classList.add('js');
+setTimeout(function () {
+  if (!window.__odinReady) document.documentElement.classList.remove('js');
+}, 1500);
+</script>
+<link rel="stylesheet" href="/assets/css/lab.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="a11y.skip">Skip to content</a>
+
+<!-- ambient layers -->
+<div class="backdrop" aria-hidden="true">
+  <div class="backdrop__grid"></div>
+  <div class="backdrop__glow"></div>
+  <div class="backdrop__grain"></div>
+</div>
+<div class="spotlight" id="spotlight" aria-hidden="true"></div>
+
+<!-- ══════════════════ NAV ══════════════════ -->
+<header class="nav" id="nav">
+  <div class="nav__in">
+    <a class="brand" href="/" aria-label="Xiuhu — home">
+      <span class="brand__mark">虎</span>
+      <span class="brand__txt" data-i18n="brand.name">Xiuhu</span>
+    </a>
+
+    <nav class="nav__links" id="navLinks" aria-label="Sections"><a href="/" class="" data-i18n="nav.home">Home</a>
+      <a href="/projects.html" class="" data-i18n="nav.work">Projects</a>
+      <a href="/demo/" class="" data-i18n="nav.demo">Demos</a>
+      <a href="/blog/notes/" class="" data-i18n="nav.notes">Notes</a>
+      <a href="/status/" class="" data-i18n="nav.status">Status</a>
+      <a href="/about/" class="is-active" data-i18n="nav.about">About</a>
+      <a class="mobilelink" data-i18n="nav.contact" href="/#contact">Contact</a>
+      <a class="mobilelink" data-i18n="nav.cv" href="/assets/xiuhu.pdf">Résumé</a>
+      </nav>
+
+    <div class="nav__right">
+
+
+      <button class="langbtn" id="langBtn" type="button" aria-label="Switch language / 切换语言">
+        <span data-lang="en" class="is-on">EN</span><span class="langbtn__slash">/</span><span data-lang="zh">中文</span>
+      </button>
+
+      <button class="iconbtn" id="themeBtn" type="button" aria-label="Toggle theme" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+      </button>
+
+      <a class="btn btn--sm" href="/assets/xiuhu.pdf" data-i18n="nav.cv">Résumé</a>
+
+      <button class="iconbtn nav__burger" id="burger" type="button" aria-label="Menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap labpage"><div class="labhead"><small>ABOUT / XIUHU</small><h1><span class="cn">网络工程与平台实践</span><span class="en">Network & platform engineering</span></h1><div class="row"><a href="/assets/xiuhu.pdf" class="btn"><span class="cn">预览项目简历</span><span class="en">View résumé</span></a><a class="btn btn--ghost" href="/assets/xiuhu.pdf" download><span class="cn">下载 PDF ↓</span><span class="en">Download PDF ↓</span></a><a href="/#contact" class=""><span class="cn">联系我 ↗</span><span class="en">Contact ↗</span></a></div></div>
+<section class="noteslist"><a href="/projects/ops-pilot.html" class=""><span class="cn">2026.11 · 完成 OpsPilot 四次故障演练</span><span class="en">2026.11 · Four OpsPilot failure drills</span></a><a href="/status/" class=""><span class="cn">2026.12 · 为个人站接入发布回滚与定时监控</span><span class="en">2026.12 · Added rollback and monitoring to this site</span></a></section><section class="sec" id="about">
+  <div class="wrap">
+    <header class="sec__head">
+      <p class="sec__cmd reveal"><span class="sec__num">01</span> $ whoami</p>
+      <h2 class="reveal" style="--d:.05s" data-i18n-html="about.h2">Reliability is a feature.<br>I'm learning to build it in.</h2>
+      <p class="sec__sub reveal" style="--d:.1s" data-i18n="about.sub">
+        Not ten years of enterprise delivery — a few systems I built end to end,
+        including the drills where I broke them on purpose to see what happened.
+      </p>
+    </header>
+
+    <div class="about">
+      <div class="about__body reveal" style="--d:.14s">
+        <p data-i18n="about.p1">
+          I study network engineering. Most of what I know about running systems came from
+          building one: a FastAPI control plane for assets, checks, alerts and releases,
+          a Flask console that talks to real routers over SSH, a WeCom service desk that
+          turns a question into a ticket.
+        </p>
+        <p data-i18n="about.p2">
+          The work I care about is the unglamorous part — an approval chain that cannot be
+          skipped, a rollback that fires without a human, a diff that tells me what changed
+          since yesterday. Documentation is part of the deliverable: every number on this
+          page has a command behind it.
+        </p>
+      </div>
+
+      <ol class="principles">
+        <li class="principle reveal" style="--d:.18s">
+          <span class="principle__num">01</span>
+          <h3 data-i18n="about.p1.h">Prove it with a failure</h3>
+          <p data-i18n="about.p1.b">A feature that has never failed in front of me is a feature I do not understand. Four drills, injected on purpose, evidence kept.</p>
+        </li>
+        <li class="principle reveal" style="--d:.24s">
+          <span class="principle__num">02</span>
+          <h3 data-i18n="about.p2.h">Automate the second time</h3>
+          <p data-i18n="about.p2.b">First time is learning. Second time is a script. Third time is a pipeline that nobody has to think about.</p>
+        </li>
+        <li class="principle reveal" style="--d:.3s">
+          <span class="principle__num">03</span>
+          <h3 data-i18n="about.p3.h">Write it down</h3>
+          <p data-i18n="about.p3.b">A system nobody can explain is a system nobody can hand over. Runbooks are cheaper than archaeology.</p>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section><section class="sec" id="stack">
+  <div class="wrap">
+    <header class="sec__head">
+      <p class="sec__cmd reveal"><span class="sec__num">04</span> $ cat stack.yaml</p>
+      <h2 class="reveal" style="--d:.05s" data-i18n="stack.h2">The toolchain, declared.</h2>
+      <p class="sec__sub reveal" style="--d:.1s" data-i18n-html="stack.sub">
+        What I actually reach for — not a wish list. Everything here is inside something that runs.
+      </p>
+    </header>
+
+    <div class="stackgrid">
+      <article class="sg reveal" style="--d:0.120s">
+        <p class="sg__k"><b>01</b> os.shell</p>
+        <h3 data-i18n="sg.os">OS &amp; shell</h3>
+        <p class="sg__d" data-i18n="sg.os.d">Where everything runs: Debian on the box, bash at the prompt.</p>
+        <ul class="chips"><li>linux</li><li>debian</li><li>ubuntu</li><li>bash</li></ul>
+      </article>
+      <article class="sg reveal" style="--d:0.145s">
+        <p class="sg__k"><b>02</b> lang</p>
+        <h3 data-i18n="sg.lang">Languages</h3>
+        <p class="sg__d" data-i18n="sg.lang.d">Python for services, SQL for the queries, JS when a page needs it.</p>
+        <ul class="chips"><li>python</li><li>javascript</li><li>sql</li></ul>
+      </article>
+      <article class="sg reveal" style="--d:0.170s">
+        <p class="sg__k"><b>03</b> web.api</p>
+        <h3 data-i18n="sg.web">Web &amp; API</h3>
+        <p class="sg__d" data-i18n="sg.web.d">FastAPI or Flask serving a form, plus Vue where the page holds state.</p>
+        <ul class="chips"><li>fastapi</li><li>flask</li><li>node</li><li>vue</li></ul>
+      </article>
+      <article class="sg reveal" style="--d:0.195s">
+        <p class="sg__k"><b>04</b> delivery</p>
+        <h3 data-i18n="sg.delivery">Delivery</h3>
+        <p class="sg__d" data-i18n="sg.delivery.d">Commit, pipeline, image, container — no manual step anywhere in the chain.</p>
+        <ul class="chips"><li>git</li><li>github-actions</li><li>docker</li><li>compose</li></ul>
+      </article>
+      <article class="sg reveal" style="--d:0.220s">
+        <p class="sg__k"><b>05</b> runtime</p>
+        <h3 data-i18n="sg.runtime">Runtime</h3>
+        <p class="sg__d" data-i18n="sg.runtime.d">Nginx in front, systemd behind it, cron for whatever runs on a schedule.</p>
+        <ul class="chips"><li>nginx</li><li>systemd</li><li>ssh</li><li>cron</li><li>kubernetes</li></ul>
+      </article>
+      <article class="sg reveal" style="--d:0.245s">
+        <p class="sg__k"><b>06</b> observe</p>
+        <h3 data-i18n="sg.observe">Observability</h3>
+        <p class="sg__d" data-i18n="sg.observe.d">Prometheus scrapes, Grafana draws, Alertmanager is what wakes me up.</p>
+        <ul class="chips"><li>prometheus</li><li>grafana</li><li>alertmanager</li></ul>
+      </article>
+      <article class="sg reveal" style="--d:0.270s">
+        <p class="sg__k"><b>07</b> network</p>
+        <h3 data-i18n="sg.network">Network</h3>
+        <p class="sg__d" data-i18n="sg.network.d">Addressing, DNS, VLANs, OSPF, and the firewall rules that decide what passes.</p>
+        <ul class="chips"><li>tcp/ip</li><li>dns</li><li>vlan</li><li>ospf</li><li>iptables</li></ul>
+      </article>
+      <article class="sg reveal" style="--d:0.295s">
+        <p class="sg__k"><b>08</b> data</p>
+        <h3 data-i18n="sg.data">Data</h3>
+        <p class="sg__d" data-i18n="sg.data.d">PostgreSQL and MySQL, Redis when it has to be fast, SQLite on the edge.</p>
+        <ul class="chips"><li>postgres</li><li>mysql</li><li>redis</li><li>sqlite</li></ul>
+      </article>
+      <article class="sg reveal" style="--d:0.320s">
+        <p class="sg__k"><b>09</b> security</p>
+        <h3 data-i18n="sg.security">Security</h3>
+        <p class="sg__d" data-i18n="sg.security.d">Passwords hashed with scrypt, secrets sealed with AES-256-GCM, roles that actually block a request.</p>
+        <ul class="chips"><li>tls</li><li>scrypt</li><li>aes-256-gcm</li><li>rbac</li><li>ldap</li></ul>
+      </article>
+    </div>
+  </div>
+</section></main><footer class="foot">
+  <div class="wrap foot__in">
+    <div class="foot__brand">
+      <span class="brand__mark">虎</span>
+      <span data-i18n="brand.name">Xiuhu</span>
+    </div>
+    <p class="foot__meta">© <span id="year">2026</span> · <span data-i18n="foot.meta">built by hand · served from my own VPS</span></p>
+    <nav class="foot__links" aria-label="Elsewhere">
+      <a href="https://github.com/yangchuan281" target="_blank" rel="noopener">github</a>
+      <a href="mailto:18295659278@163.com" data-i18n="foot.email">email</a>
+      <a href="#main" data-i18n="foot.top">back to top ↑</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- screenshot lightbox -->
+<div class="lb" id="lb" hidden>
+  <button class="lb__close" id="lbClose" type="button" aria-label="Close">✕</button>
+  <figure class="lb__fig">
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+</div>
+
+<script src="/assets/js/i18n.js" defer></script>
+<script src="/assets/js/main.js" defer></script>
+<script src="/assets/js/lab.js" defer></script>
+</body>
+</html>

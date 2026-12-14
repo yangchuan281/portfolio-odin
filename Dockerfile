@@ -15,6 +15,9 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 # Static payload
 COPY index.html /usr/share/nginx/html/index.html
 COPY projects.html /usr/share/nginx/html/projects.html
+COPY about/ /usr/share/nginx/html/about/
+COPY status/ /usr/share/nginx/html/status/
+COPY demo/ /usr/share/nginx/html/demo/
 COPY projects/ /usr/share/nginx/html/projects/
 COPY robots.txt /usr/share/nginx/html/robots.txt
 COPY sitemap.xml /usr/share/nginx/html/sitemap.xml

@@ -49,6 +49,6 @@ remote() { "$SSH_BIN" -o BatchMode=yes "${SSH_OPTS[@]}" "$TARGET" "$@"; }
 stage=$(remote "mkdir -p '$REMOTE_DIR/.releases' && mktemp -d '$REMOTE_DIR/.releases/stage.XXXXXXXX'")
 [[ $stage =~ ^/[-a-zA-Z0-9_./]+/stage\.[a-zA-Z0-9]+$ ]] || exit 1
 revision=$(git rev-parse --short HEAD)
-tar czf - index.html projects.html projects assets robots.txt sitemap.xml nginx.conf Dockerfile docker-compose.yml deploy/rollout.sh |
+tar czf - index.html projects.html projects about demo status assets robots.txt sitemap.xml nginx.conf Dockerfile docker-compose.yml deploy/rollout.sh |
   remote "cd '$stage' && tar xzf -"
 remote "cd '$stage' && flock '$REMOTE_DIR/.deploy.lock' bash deploy/rollout.sh '$REMOTE_DIR' '$revision' '${DOMAIN:-}'"
