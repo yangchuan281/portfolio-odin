@@ -15,6 +15,8 @@
 #   KEY           identity file           (default: empty = ssh default keys)
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
+cd "$(dirname "$0")"
+export MSYS2_ARG_CONV_EXCL='*'
 
 SERVER_HOST="${SERVER_HOST:-}"
 SERVER_USER="${SERVER_USER:-root}"
@@ -30,8 +32,9 @@ fi
 
 TARGET="${SERVER_USER}@${SERVER_HOST}"
 SSH_OPTS=(-p "$SSH_PORT" -o ConnectTimeout=10 -o ClearAllForwardings=yes)
+if [[ "$SSH_BIN" == *.exe && -n "$KEY" ]] && command -v cygpath >/dev/null; then KEY=$(cygpath -m "$KEY"); fi
 [ -n "$KEY" ] && SSH_OPTS+=(-i "$KEY" -o IdentitiesOnly=yes)
-SSH_CMD="$SSH_BIN ${SSH_OPTS[*]}"
+
 
 # 0. pre-flight — a placeholder canonical is a silent own goal.
 if grep -q 'YOUR-DOMAIN' index.html projects.html projects/*.html sitemap.xml robots.txt 2>/dev/null; then
@@ -42,27 +45,10 @@ fi
 
 echo "→ target   ${TARGET}:${REMOTE_DIR}"
 
-# 1. make sure the target directory exists
-$SSH_CMD "$TARGET" "mkdir -p '${REMOTE_DIR}'"
-
-# 2. sync — --delete keeps the server identical to this folder,
-#    so removed files do not linger. Never ship .git or local junk.
-echo "→ syncing"
-rsync -az --delete \
-  -e "$SSH_CMD" \
-  --exclude '.git/' \
-  --exclude '.archive/' \
-  --exclude '.github/' \
-  --exclude 'node_modules/' \
-  --exclude '.DS_Store' \
-  --exclude 'Thumbs.db' \
-  --exclude '*.log' \
-  ./ "${TARGET}:${REMOTE_DIR}/"
-
-# 3. build + restart on the server
-echo "→ building on server"
-$SSH_CMD "$TARGET" "cd '${REMOTE_DIR}' && docker compose up -d --build && docker compose ps"
-
-echo
-echo "✓ deployed → http://${SERVER_HOST}/"
-echo "  logs:  ssh -p ${SSH_PORT} ${TARGET} 'cd ${REMOTE_DIR} && docker compose logs -f --tail=50'"
+remote() { "$SSH_BIN" -o BatchMode=yes "${SSH_OPTS[@]}" "$TARGET" "$@"; }
+stage=$(remote "mkdir -p '$REMOTE_DIR/.releases' && mktemp -d '$REMOTE_DIR/.releases/stage.XXXXXXXX'")
+[[ $stage =~ ^/[-a-zA-Z0-9_./]+/stage\.[a-zA-Z0-9]+$ ]] || exit 1
+revision=$(git rev-parse --short HEAD)
+tar czf - index.html projects.html projects assets robots.txt sitemap.xml nginx.conf Dockerfile docker-compose.yml deploy/rollout.sh |
+  remote "cd '$stage' && tar xzf -"
+remote "cd '$stage' && flock '$REMOTE_DIR/.deploy.lock' bash deploy/rollout.sh '$REMOTE_DIR' '$revision' '${DOMAIN:-}'"

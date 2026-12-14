@@ -10,6 +10,8 @@ on:
       - "assets/**"
       - "sitemap.xml"
       - "robots.txt"
+      - "deploy.sh"
+      - "deploy/rollout.sh"
       - "Dockerfile"
       - "nginx.conf"
       - "docker-compose.yml"
@@ -29,16 +31,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Package site
-        run: |
-          tar -czf /tmp/site.tar.gz \
-            --exclude=.git \
-            --exclude=.archive \
-            --exclude=.github \
-            --exclude=deploy/certs \
-            .
-          ls -lh /tmp/site.tar.gz
-
       - name: Install SSH key
         run: |
           mkdir -p ~/.ssh
@@ -47,42 +39,9 @@ jobs:
           ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
           ssh -o BatchMode=yes "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" "echo connected as \$(whoami)"
 
-      - name: Upload archive
-        run: |
-          scp -o BatchMode=yes /tmp/site.tar.gz \
-            "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/site.tar.gz"
-
-      - name: Roll out container
-        run: |
-          ssh -o BatchMode=yes "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" '
-            set -e
-            sudo tar -xzf /tmp/site.tar.gz -C /opt/odin-portfolio
-            sudo chown -R ubuntu:ubuntu /opt/odin-portfolio
-            cd /opt/odin-portfolio
-            docker compose up -d --build
-            docker image prune -f --filter "until=168h"
-          '
-
-      - name: Health check
-        run: |
-          ssh -o BatchMode=yes "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" '
-            for i in $(seq 1 20); do
-              code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/ || true)
-              if [ "$code" = "200" ]; then
-                echo "upstream healthy: HTTP $code"
-                exit 0
-              fi
-              sleep 3
-            done
-            echo "health check failed, last code: $code"
-            docker compose -f /opt/odin-portfolio/docker-compose.yml ps
-            docker compose -f /opt/odin-portfolio/docker-compose.yml logs --tail 40
-            exit 1
-          '
-
-      - name: Verify public endpoint
-        run: |
-          ssh -o BatchMode=yes "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" '
-            curl -sI https://lowtighter.icu | head -1
-            curl -sI https://lowtighter.icu | grep -i strict-transport || true
-          '
+      - name: Publish and verify
+        env:
+          SERVER_HOST: ${{ secrets.SSH_HOST }}
+          SERVER_USER: ${{ secrets.SSH_USER }}
+          DOMAIN: lowtighter.icu
+        run: bash deploy.sh

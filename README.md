@@ -33,7 +33,7 @@ portfolio-odin/
 ├── Dockerfile
 ├── docker-compose.yml
 ├── set-domain.sh                 # 一条命令改掉全站域名（含 projects/）
-├── deploy.sh                     # rsync + 远端重建
+├── deploy.sh                     # 暂存、构建、健康检查与回滚
 ├── sitemap.xml
 ├── robots.txt
 └── .archive/                     # 已从站点撤下的旧文件（简历），不参与构建与部署
@@ -146,14 +146,11 @@ FORCE_HTTP=1 ./set-domain.sh 203.0.113.10
 SERVER_HOST=<你的公网IP> SERVER_USER=odin ./deploy.sh
 ```
 
-脚本做四件事：校验元数据 → `mkdir` 目标目录 → `rsync -az --delete` 同步 →
-远端 `docker compose up -d --build`。约 3–5 秒。
-
-> 没有 rsync 时的手动等价做法：
-> ```bash
-> scp -r . odin@<IP>:/opt/odin-portfolio
-> ssh odin@<IP> 'cd /opt/odin-portfolio && docker compose up -d --build'
-> ```
+GitHub Actions 与手工发布共用 deploy.sh。仅打包 Docker 构建所需文件与发布脚本，
+在远端 .releases 下暂存并加锁。文件未变时只检查状态。更新时先构建再替换，
+等待容器健康并确认首页、项目页返回 200。设置 DOMAIN=lowtighter.icu
+会额外验证宿主机 HTTPS 入口。失败时恢复上个镜像和文件，保留最近三次发布的文件。
+首次上线没有旧镜像可回滚。单容器替换期间可能短暂中断。
 
 ### 或在服务器上从 git 拉
 
