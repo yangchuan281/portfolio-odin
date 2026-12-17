@@ -1,0 +1,87 @@
+package main
+
+import (
+	"crypto/sha256"
+	"embed"
+	"fmt"
+	"io/fs"
+	"log"
+	"mime"
+	"net/http"
+	"path"
+	"strings"
+	"time"
+)
+
+//go:embed public
+var site embed.FS
+var revision = "development"
+
+func handler() http.Handler {
+	root, err := fs.Sub(site, "public")
+	if err != nil {
+		panic(err)
+	}
+	for ext, typ := range map[string]string{".webp": "image/webp", ".woff2": "font/woff2", ".pdf": "application/pdf", ".xml": "application/xml"} {
+		if err := mime.AddExtensionType(ext, typ); err != nil {
+			panic(err)
+		}
+	}
+	tags := map[string]string{}
+	err = fs.WalkDir(root, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, e := fs.ReadFile(root, p)
+		tags[p] = fmt.Sprintf("\"%x\"", sha256.Sum256(b))
+		return e
+	})
+	if err != nil || tags["index.html"] == "" {
+		panic("missing portfolio")
+	}
+	files := http.FileServerFS(root)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Portfolio-Revision", revision)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+		if r.Method != "GET" && r.Method != "HEAD" {
+			w.WriteHeader(405)
+			return
+		}
+		if r.URL.Path == "/healthz" {
+			w.WriteHeader(200)
+			return
+		}
+		p := strings.TrimPrefix(r.URL.Path, "/")
+		if p == "" || strings.HasSuffix(p, "/") {
+			p += "index.html"
+		}
+		if tags[p] == "" {
+			if tags[p+"/index.html"] != "" && fs.ValidPath(p) {
+				http.Redirect(w, r, path.Base(p)+"/", 301)
+				return
+			}
+			http.NotFound(w, r)
+			return
+		}
+		h.Set("ETag", tags[p])
+		switch path.Ext(p) {
+		case ".woff2", ".png", ".webp", ".svg", ".jpg", ".ico":
+			h.Set("Cache-Control", "public, max-age=2592000")
+		default:
+			h.Set("Cache-Control", "no-cache, must-revalidate")
+		}
+		if strings.HasSuffix(r.URL.Path, "/index.html") {
+			r.URL.Path = strings.TrimSuffix(r.URL.Path, "index.html")
+		}
+		files.ServeHTTP(w, r)
+	})
+}
+
+func main() {
+	server := &http.Server{Addr: ":8080", Handler: handler(), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 45 * time.Second}
+	log.Fatal(server.ListenAndServe())
+}

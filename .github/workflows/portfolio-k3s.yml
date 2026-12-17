@@ -1,0 +1,52 @@
+name: Portfolio K3s
+on:
+  push:
+    branches: [codex/portfolio-k3s, main]
+    paths: ["*.html", "about/**", "assets/**", "projects/**", "status/**", "demo/**", "robots.txt", "sitemap.xml", "deploy/k3s/**", ".github/workflows/portfolio-k3s.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-k3s
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash deploy/k3s/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-${{ github.sha }}
+          path: |
+            images.tar.gz
+            SHA256SUMS
+          retention-days: 3
+  deliver:
+    needs: build
+    if: github.repository == 'yangchuan281/portfolio-odin' && (github.ref == 'refs/heads/codex/portfolio-k3s' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: portfolio-${{ github.sha }}
+      - name: Send verified bundle to restricted registry receiver
+        env:
+          RECEIVER: ${{ secrets.PORTFOLIO_RECEIVER_HOST }}
+          DELIVERY_KEY: ${{ secrets.PORTFOLIO_RECEIVER_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/registry_key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$DELIVERY_KEY" > "$key"
+          unset DELIVERY_KEY
+          echo "$RECEIVER ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMRvzuaqmvZP2k5KDx7quAXAxYv1z9lxi/4IHRwF+2ty" > "$RUNNER_TEMP/hosts"
+          checksum=$(sha256sum images.tar.gz | cut -d' ' -f1)
+          test "$(cat SHA256SUMS)" = "$checksum  images.tar.gz"
+          { echo "$GITHUB_SHA $GITHUB_RUN_ID $checksum"; cat images.tar.gz; } |
+            ssh -T -i "$key" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/hosts" portfolio-ci@"$RECEIVER"
