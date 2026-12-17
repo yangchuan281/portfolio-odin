@@ -19,3 +19,16 @@ func TestSite(t *testing.T) {
 		}
 	}
 }
+
+func TestCache(t *testing.T) {
+	h := handler()
+	first := httptest.NewRecorder()
+	h.ServeHTTP(first, httptest.NewRequest("GET", "/assets/js/main.js", nil))
+	next := httptest.NewRequest("GET", "/assets/js/main.js", nil)
+	next.Header.Set("If-None-Match", first.Header().Get("ETag"))
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, next)
+	if w.Code != 304 {
+		t.Fatal(w.Code)
+	}
+}
