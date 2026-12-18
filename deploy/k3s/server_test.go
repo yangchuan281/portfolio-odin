@@ -32,3 +32,18 @@ func TestCache(t *testing.T) {
 		t.Fatal(w.Code)
 	}
 }
+
+func TestTraceObservation(t *testing.T) {
+	h := handler()
+	for _, enabled := range []bool{true, false} {
+		req := httptest.NewRequest("GET", "/", nil)
+		if enabled {
+			req.Header.Set("traceparent", "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01")
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if (w.Result().Header.Get("X-Portfolio-Duration") != "") != enabled || w.Code != 200 {
+			t.Fatal("trace headers")
+		}
+	}
+}

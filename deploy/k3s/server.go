@@ -9,6 +9,7 @@ import (
 	"log"
 	"mime"
 	"net/http"
+	"os"
 	"os/signal"
 	"path"
 	"strings"
@@ -19,6 +20,28 @@ import (
 //go:embed public
 var site embed.FS
 var revision = "development"
+
+// Measure only the time to the first response header. Never echo a client trace ID.
+type timingWriter struct {
+	http.ResponseWriter
+	start time.Time
+	sent  bool
+}
+
+func (w *timingWriter) WriteHeader(status int) {
+	if !w.sent {
+		w.sent = true
+		w.Header().Set("X-Portfolio-Duration", fmt.Sprint(time.Since(w.start).Microseconds()))
+	}
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *timingWriter) Write(p []byte) (int, error) {
+	if !w.sent {
+		w.WriteHeader(http.StatusOK)
+	}
+	return w.ResponseWriter.Write(p)
+}
 
 func handler() http.Handler {
 	root, err := fs.Sub(site, "public")
@@ -44,6 +67,12 @@ func handler() http.Handler {
 	}
 	files := http.FileServerFS(root)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if len(r.Header.Get("traceparent")) == 55 {
+			w = &timingWriter{ResponseWriter: w, start: time.Now()}
+			if name, err := os.Hostname(); err == nil {
+				w.Header().Set("X-Portfolio-Instance", name)
+			}
+		}
 		h := w.Header()
 		h.Set("X-Portfolio-Revision", revision)
 		h.Set("X-Content-Type-Options", "nosniff")
