@@ -84,7 +84,7 @@
 
   // All transitions below are local to this tab. No calls to production APIs.
   const sessions=[];
-  const fresh=()=>({log:[],fault:0,percent:0,live:false,asset:0,threshold:0,ticket:0,phase:0,issue:0,rating:0});
+  const fresh=()=>({log:[],asset:0,threshold:0,ticket:0,phase:0,issue:0,rating:0});
   function demo() {
     const host=$('#play');
     if(!host) return;
@@ -96,6 +96,13 @@
       if(i===index) a.setAttribute('aria-current','page');
       tabs.append(a);
     });
+    if(index===0){
+      const sandbox=element('div');
+      host.replaceChildren(tabs,sandbox);
+      window.mountSandbox(sandbox);
+      if(location.hash.endsWith('-arch'))sandbox.querySelector('.sim-map').scrollIntoView({block:'center'});
+      return;
+    }
     const split=element('div',null,'split'), left=element('section',null,'panel'), right=element('section',null,'panel');
     host.replaceChildren(tabs,split); split.append(left,right);
     const nodes=[
@@ -132,24 +139,7 @@
         },primary?'go':'');
         actions.append(b);
       }
-      if(index===0){
-        select('fault',t('镜像状态','Image'),[t('启动失败','Crash loop'),t('响应过慢','Slow requests'),t('健康','Healthy')],s.live);
-        select('percent',t('灰度比例','Canary share'),['5%','20%','50%'],s.live);
-        const pct=s.live?s.share:0;
-        info.append(element('strong','v1 '+(100-pct)+'%   /   v2 '+pct+'%'));
-        const meter=element('meter');meter.max=100;meter.value=pct;meter.setAttribute('aria-label','v2 %');info.append(meter);
-        line(t('新版就绪','v2 ready'),!s.live?'—':s.fault===0?'0 / 3':'3 / 3');
-        line(t('新版 P95','v2 P95'),!s.live?'—':['—','1200 ms','86 ms'][s.fault]);
-        line(t('放量条件','Required'),'3 / 3 · P95 ≤ 300 ms');
-        if(!s.live)act(t('启动灰度','Start canary'),()=>{s.live=true;s.share=[5,20,50][s.percent];return t('已分配灰度流量 ','Canary allocation ')+s.share+'%'},true);
-        else{
-          if(pct<100)act(t('全量发布','Promote'),()=>{
-            if(s.fault!==2)return s.fault===0?t('阻止放量：新版没有就绪副本。请回滚。','Blocked: no ready replicas. Roll back.'):t('阻止放量：P95 超过 300 ms。请回滚。','Blocked: P95 exceeds 300 ms. Roll back.');
-            s.share=100;return t('验证通过，所有流量已切至 v2。','Checks passed. v2 serves all traffic.');
-          },true);
-          act(t('回滚 v1','Roll back to v1'),()=>{s.live=false;return t('已恢复 v1。可更换镜像后重试。','v1 restored. Select a new image to retry.')});
-        }
-      }else if(index===1){
+      if(index===1){
         select('asset',t('检测对象','Asset'),['api.example.com · 7d','docs.example.com · 28d'],s.ticket>0);
         select('threshold',t('告警阈值','Threshold'),['14 d','30 d','3 d'],s.ticket>0);
         const days=s.renewed?90:[7,28][s.asset], threshold=[14,30,3][s.threshold];
