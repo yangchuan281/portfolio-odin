@@ -83,11 +83,13 @@
   if (!$('.nav__right #sbtn') && $('.nav__right')) search();
 
   // All transitions below are local to this tab. No calls to production APIs.
+  const sessions=[];
+  const fresh=()=>({log:[],fault:0,percent:0,live:false,asset:0,threshold:0,ticket:0,phase:0,issue:0,rating:0});
   function demo() {
     const host=$('#play');
     if(!host) return;
     const index=Math.max(0,projects.findIndex(k=>location.hash==='#'+k||location.hash==='#'+k+'-arch'));
-    let step=0, node=0, rating=5, asset="api.example.com", assignedAt=0;
+    let node=0;
     const tabs=element('nav',null,'tabs');
     names.forEach((n,i)=>{
       const a=element('a',n); a.href='#'+projects[i];
@@ -96,72 +98,98 @@
     });
     const split=element('div',null,'split'), left=element('section',null,'panel'), right=element('section',null,'panel');
     host.replaceChildren(tabs,split); split.append(left,right);
-    const stages=[
-      [t('稳定版本 v1 正在运行','v1 is serving traffic'),t('已发布故障镜像 v2','Faulty v2 deployed'),t('副本未就绪，重启次数超限','Replicas unready, restart limit exceeded'),t('恢复 v1，健康检查通过','v1 restored, health check passed'),t('审计记录完成 · 原演练耗时 15.8 秒','Audit saved · original drill took 15.8 s')],
-      [t('资产 api.example.com · 证书剩余 7 天','api.example.com · 7 days left'),t('有效期低于阈值，自动建单 #042','Expiry alert created ticket #042'),t('工程师已接单，告警仍在持续','Assigned, alert still active'),t('证书已更新，复检正常','Renewed and rechecked'),t('告警解除，工单关闭','Alert cleared, ticket closed')],
-      [t('用户提问 · 办公室打印机离线','User reports an offline printer'),t('知识库建议检查打印队列，用户仍需帮助','Queue checked, still offline'),t('转人工，进入服务队列 #086','Queued for human support #086'),t('工程师接单并恢复打印服务','Engineer assigned, printing restored'),t('用户确认解决，工单完成','Resolution confirmed, ticket closed')]
-    ][index];
-    const actions=[
-      [t('发布故障版本','Deploy faulty v2'),t('检查副本','Check replicas'),t('执行回滚','Roll back'),t('查看审计','View audit')],
-      [t('检查证书','Check certificate'),t('接单','Assign'),t('模拟续期','Simulate renewal'),t('关闭工单','Close ticket')],
-      [t('提交问题','Ask'),t('转人工','Request agent'),t('接单处理','Resolve'),t('确认解决','Confirm')]
-    ][index];
     const nodes=[
       [['Alertmanager',t('接入监控告警，保留告警来源。','Receives monitoring alerts.')],['FastAPI',t('记录操作审批、发布状态与审计。','Tracks approvals, releases and audits.')],['Celery',t('后台执行任务，将耗时操作移出请求。','Runs jobs outside the HTTP request.')],['K8s · mock',t('通过模拟驱动重放失败路径，演练结果不代表生产集群性能。','The simulated driver exercises failure paths, not cluster performance.')]],
       [['Collector',t('采集资产事实和证书有效期。','Collects assets and certificate expiry dates.')],['Node.js',t('将检测结果转换为告警和工单。','Turns findings into alerts and tickets.')],['SQLite',t('在单机保存关联记录，便于离线交付。','Keeps linked records in one local database.')]],
       [['WeCom',t('接收用户问题和转人工请求。','Receives requests and handoffs.')],['Express',t('处理排队、接单、会话与评分。','Coordinates queue, chat and ratings.')],['MySQL',t('持久化工单和会话状态。','Stores ticket and session state.')]]
     ][index];
-    function run(){
-      left.replaceChildren(element('small','SIMULATION / 0'+(step+1)),element('h2',names[index]));
-      const info=element('div',null,'runtime');
+    sessions[index]??=fresh();
+    const events=element('section',null,'panel event-log');
+    events.setAttribute('aria-live','polite');
+    left.after(events);
+    function draw(){
+      const s=sessions[index];
+      const title=[t('能把流量交给 v2 吗？','Is v2 safe to promote?'),t('证书到期前处理工单','Resolve a certificate alert'),t('从自助问答到人工服务','Self-service or agent?')][index];
+      left.replaceChildren(element('small','SIMULATION / 0'+(index+1)),element('h2',title));
+      const info=element('div',null,'runtime'), controls=element('div',null,'sim-settings'), actions=element('div',null,'row');
+      function select(key,label,values,locked=false){
+        const group=element('label',label),input=element('select');
+        values.forEach((v,i)=>input.add(new Option(v,i)));
+        input.selectedIndex=s[key];
+        input.disabled=locked;
+        const pos=controls.children.length;
+        input.onchange=()=>{s[key]=input.selectedIndex;draw();left.querySelectorAll('select')[pos]?.focus({preventScroll:true})};
+        group.append(input);controls.append(group);
+      }
+      function line(label,value){const row=element('div');row.append(element('span',label),element('b',value));info.append(row)}
+      function act(label,fn,primary=false){
+        const b=button(label,()=>{
+          const message=fn();
+          s.log.unshift(message);
+          s.log.length=Math.min(s.log.length,6);
+          draw();
+          left.querySelector('.row button')?.focus({preventScroll:true});
+        },primary?'go':'');
+        actions.append(b);
+      }
       if(index===0){
-        const failed=step===1||step===2;
-        info.append(element('small','api-01 · '+(failed?'v2':'v1')),
-          element('strong',failed?'0 / 3':'3 / 3'),element('span',t('就绪副本','ready replicas')));
-        for(const id of ['api-01','worker-01','db-01']){
-          const line=element('div',id+'   '+(failed&&id==='api-01'?'●  ALERT':'●  OK'));
-          info.append(line);
+        select('fault',t('镜像状态','Image'),[t('启动失败','Crash loop'),t('响应过慢','Slow requests'),t('健康','Healthy')],s.live);
+        select('percent',t('灰度比例','Canary share'),['5%','20%','50%'],s.live);
+        const pct=s.live?s.share:0;
+        info.append(element('strong','v1 '+(100-pct)+'%   /   v2 '+pct+'%'));
+        const meter=element('meter');meter.max=100;meter.value=pct;meter.setAttribute('aria-label','v2 %');info.append(meter);
+        line(t('新版就绪','v2 ready'),!s.live?'—':s.fault===0?'0 / 3':'3 / 3');
+        line(t('新版 P95','v2 P95'),!s.live?'—':['—','1200 ms','86 ms'][s.fault]);
+        line(t('放量条件','Required'),'3 / 3 · P95 ≤ 300 ms');
+        if(!s.live)act(t('启动灰度','Start canary'),()=>{s.live=true;s.share=[5,20,50][s.percent];return t('已分配灰度流量 ','Canary allocation ')+s.share+'%'},true);
+        else{
+          if(pct<100)act(t('全量发布','Promote'),()=>{
+            if(s.fault!==2)return s.fault===0?t('阻止放量：新版没有就绪副本。请回滚。','Blocked: no ready replicas. Roll back.'):t('阻止放量：P95 超过 300 ms。请回滚。','Blocked: P95 exceeds 300 ms. Roll back.');
+            s.share=100;return t('验证通过，所有流量已切至 v2。','Checks passed. v2 serves all traffic.');
+          },true);
+          act(t('回滚 v1','Roll back to v1'),()=>{s.live=false;return t('已恢复 v1。可更换镜像后重试。','v1 restored. Select a new image to retry.')});
         }
       }else if(index===1){
-        if(!step){
-          const select=element('select');
-          select.setAttribute('aria-label',t('选择资产','Choose asset'));
-          ['api.example.com','web.example.com','cdn.example.com'].forEach(host=>select.add(new Option(host,host)));
-          select.value=asset;
-          select.onchange=()=>{asset=select.value;run()};
-          info.append(select);
-        }else info.append(element('small',asset+' · #042'));
-        const clock=element('strong');
-        info.append(clock,element('span',t('剩余处理时间 · 模拟 SLA','Remaining time · simulated SLA')));
-        function tick(){
-          const n=1800-(assignedAt?Math.floor((Date.now()-assignedAt)/1000):0);
-          clock.textContent=step===4?t('已关闭','Closed'):n<0?t('已超时','Overdue'):Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
-          setTimeout(()=>{if(clock.isConnected && step!==4)tick()},1000);
-        }
-        tick();
-        stages[0]=stages[0].replace(/[a-z]+[.]example[.]com/,asset);
+        select('asset',t('检测对象','Asset'),['api.example.com · 7d','docs.example.com · 28d'],s.ticket>0);
+        select('threshold',t('告警阈值','Threshold'),['14 d','30 d','3 d'],s.ticket>0);
+        const days=s.renewed?90:[7,28][s.asset], threshold=[14,30,3][s.threshold];
+        info.append(element('strong',days+t(' 天剩余',' days left')));
+        line(t('告警','Alert'),s.alert?t('未恢复','Active'):s.checked?t('正常','Clear'):'—');
+        line(t('工单 #042','Ticket #042'),[t('未创建','None'),t('待接单','Open'),t('处理中','Assigned'),t('已关闭','Closed')][s.ticket]);
+        if(s.ticket<3)act(t('检测证书','Check certificate'),()=>{
+          s.checked=true;s.alert=days<=threshold;
+          if(!s.alert)return t('有效期高于阈值，告警已清除。','Above threshold. Alert clear.');
+          if(s.ticket)return t('同一告警已关联 #042，未重复建单。','Deduplicated into #042.');
+          s.ticket=1;return t('触发告警，已创建 #042。','Alert opened ticket #042.');
+        },!s.ticket||s.renewed);
+        if(s.ticket===1)act(t('接单','Assign'),()=>{s.ticket=2;return t('工程师已接单。','Engineer assigned.')},true);
+        if(s.ticket===2&&!s.renewed)act(t('续期','Renew'),()=>{s.renewed=true;return t('新证书已安装，请重新检测。','New certificate installed. Recheck it.')},true);
+        if(s.ticket&&s.ticket<3)act(t('关闭工单','Close ticket'),()=>{
+          if(s.ticket===1)return t('请先接单。','Assign the ticket first.');
+          if(s.alert)return t('拒绝关单：告警仍在持续，续期后需复检。','Blocked: renew and recheck first.');
+          s.ticket=3;return t('复检通过，工单已关闭。','Recheck passed. Ticket closed.');
+        });
       }else{
-        info.append(element('small','WECOM / #086'),element('strong',step===4?'★'.repeat(rating):['FAQ','BOT','QUEUE','AGENT'][step]));
-        if(step===3){
-          const select=element('select');
-          select.setAttribute('aria-label',t('服务评分','Rating'));
-          for(let n=5;n>=1;n--)select.add(new Option('★'.repeat(n),n));
-          select.onchange=()=>{rating=Number(select.value)};
-          info.append(select);
+        select('issue',t('问题类型','Issue'),[t('打印机离线','Printer offline'),t('账号被锁定','Account locked')],s.phase!==0);
+        const tip=s.issue?t('账号解锁需要人工核验身份。','An agent must verify your identity.'):t('检查打印队列是否暂停，恢复后试打。','Resume the print queue and print a test page.');
+        info.append(element('strong',[t('选择服务','Choose support'),t('知识库','Knowledge base'),t('人工队列 #086','Queue #086'),t('等待确认','Confirm result'),t('服务完成','Closed')][s.phase]));
+        if(s.phase===1)info.append(element('p',tip));
+        if(s.phase===4)info.append(element('p','★'.repeat(5-s.rating)));
+        if(!s.phase)act(t('查询知识库','Search FAQ'),()=>{s.phase=1;return tip},true);
+        if(s.phase<2)act(t('转人工','Request agent'),()=>{s.phase=2;return t('已进入人工队列 #086。','Queued as #086.')});
+        if(s.phase===2)act(t('接单并处理','Assign and resolve'),()=>{s.phase=3;return s.issue?t('已核验身份并解锁，等待用户确认。','Verified and unlocked. Awaiting confirmation.'):t('已恢复打印服务，等待试打。','Printing restored. Awaiting a test page.')},true);
+        if(s.phase===3||(s.phase===1&&!s.issue)){
+          select('rating',t('用户评分','Rating'),[5,4,3,2,1].map(n=>'★'.repeat(n)));
+          act(t('确认解决','Confirm resolution'),()=>{s.phase=4;return t('用户已确认，评分 ','Confirmed. Rating ')+(5-s.rating)+'/5'},true);
+          if(s.phase===3)act(t('仍有问题','Still unresolved'),()=>{s.phase=2;return t('重新打开 #086，保留原记录。','Reopened #086 with its history.')});
         }
       }
-      left.append(info);
-      const ol=element('ol');
-      stages.slice(0,step+1).forEach(s=>ol.append(element('li',s,'past')));
-      ol.setAttribute('aria-live','polite');
-      const row=element('div',null,'row');
-      if(step<actions.length) row.append(button(actions[step],()=>{step++;if(index===1&&step===1)assignedAt=Date.now();run()},'go'));
-      if(index===1 && step===2) row.append(button(t('尝试关单','Try closing'),e=>{
-        e.target.disabled=true;
-        ol.append(element('li',t('关单被拒绝，需先解除告警。','Blocked until alert clears.')));
-      }));
-      row.append(button(t('重新开始','Reset'),()=>{step=0;rating=5;assignedAt=0;run()}));
-      left.append(ol,row);
+      actions.append(button(t('重置','Reset'),()=>{sessions[index]=fresh();draw()}));
+      left.append(controls,info,actions);
+      events.replaceChildren(element('small',t('操作记录 · 最近 6 条','ACTIVITY / LAST 6')));
+      const list=element('ol');
+      for(const msg of s.log)list.append(element('li',msg,'past'));
+      events.append(s.log.length?list:element('p',t('调整参数后执行操作，结果会显示在这里。','Choose settings and try an action.')));
     }
     function arch(){
       right.replaceChildren(element('small','ARCHITECTURE'),element('h2',t('数据流向','Data flow')));
@@ -176,7 +204,7 @@
       a.href='/projects/'+projects[index]+'.html';
       right.append(flow,element('p',nodes[node][1]),a);
     }
-    run();arch();
+    draw();arch();
     if(location.hash.endsWith('-arch')) right.scrollIntoView({block:'center'});
   }
   async function status(){
