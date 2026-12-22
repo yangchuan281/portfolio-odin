@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["*.vue", "main.ts", "engine.ts"]
+  "include": ["*.vue", "main.ts", "engine.ts", "mini/*.vue", "mini/*.ts"]
 }

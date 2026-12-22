@@ -96,19 +96,23 @@
       if(i===index) a.setAttribute('aria-current','page');
       tabs.append(a);
     });
+    const entry=element('div',null,'lab-entry');
+    const link=element('a',[
+      t('进入高级仿真实验室 ↗','Open advanced lab ↗'),
+      t('进入工单实验室 ↗','Open ticket lab ↗'),
+      t('进入企微会话实验室 ↗','Open WeCom lab ↗')
+    ][index]);
+    link.href='/lab/'+(index===0?'opspilot':projects[index])+'/';
+    entry.append(element('strong',names[index]+t(' · 快速体验',' · Quick demo')),link);
     if(index===0){
       const sandbox=element('div');
-      const entry=element('div',null,'lab-entry');
-      const link=element('a',t('进入高级仿真实验室 ↗','Open advanced lab ↗'));
-      link.href='/lab/opspilot/';
-      entry.append(element('strong',t('OpsPilot · 快速体验','OpsPilot · Quick demo')),link);
       host.replaceChildren(tabs,entry,sandbox);
       window.mountSandbox(sandbox);
       if(location.hash.endsWith('-arch'))sandbox.querySelector('.sim-map').scrollIntoView({block:'center'});
       return;
     }
     const split=element('div',null,'split'), left=element('section',null,'panel'), right=element('section',null,'panel');
-    host.replaceChildren(tabs,split); split.append(left,right);
+    host.replaceChildren(tabs,entry,split); split.append(left,right);
     const nodes=[
       [['Alertmanager',t('接入监控告警，保留告警来源。','Receives monitoring alerts.')],['FastAPI',t('记录操作审批、发布状态与审计。','Tracks approvals, releases and audits.')],['Celery',t('后台执行任务，将耗时操作移出请求。','Runs jobs outside the HTTP request.')],['K8s · mock',t('通过模拟驱动重放失败路径，演练结果不代表生产集群性能。','The simulated driver exercises failure paths, not cluster performance.')]],
       [['Collector',t('采集资产事实和证书有效期。','Collects assets and certificate expiry dates.')],['Node.js',t('将检测结果转换为告警和工单。','Turns findings into alerts and tickets.')],['SQLite',t('在单机保存关联记录，便于离线交付。','Keeps linked records in one local database.')]],
