@@ -31,12 +31,13 @@ import {
   CheckCircle2,
   Clock3,
   Play,
-  History,
+  Waypoints,
   ClipboardList,
 } from "lucide-vue-next";
 import {
   type State,
   fresh,
+  probe,
   scene,
   alerts,
   metrics,
@@ -47,6 +48,8 @@ import {
   tick,
   route,
 } from "./engine.ts";
+import Diagnostics from "./Diagnostics.vue";
+import { report } from "./diagnostics.ts";
 const titles = [
   "运维仪表盘",
   "跨云拓扑",
@@ -65,6 +68,7 @@ const titles = [
   "GitOps",
   "操作审计",
   "演练复盘",
+  "故障诊断",
 ];
 const icons = [
   LayoutDashboard,
@@ -84,6 +88,7 @@ const icons = [
   GitCompare,
   ShieldCheck,
   ClipboardList,
+  Waypoints,
 ];
 const groups: Record<number, string> = {
   0: "总览",
@@ -96,7 +101,7 @@ const key = "opslab.v1";
 const saved = ref(true);
 function read(): State {
   try {
-    return JSON.parse(localStorage.getItem(key) || "null") || fresh();
+    return { ...fresh(), ...JSON.parse(localStorage.getItem(key) || "null") };
   } catch {
     saved.value = false;
     return fresh();
@@ -132,8 +137,44 @@ const ids = [
   "gitops",
   "audit",
   "report",
+  "diagnostics",
 ];
+const navOrder = [0, 17, ...ids.slice(1, 17).map((_, i) => i + 1)];
 const page = ref(Math.max(0, ids.indexOf(location.hash.slice(1))));
+const traceId = ref(0),
+  focusIssue = ref(""),
+  logTrace = ref(0);
+function diagnose(id = 0, issue = "") {
+  focusIssue.value = issue;
+  traceId.value = id || s.value.traces[0]?.id || probe(s.value);
+  go(17);
+}
+function related(name: string) {
+  if (name === "统一日志") logTrace.value = traceId.value;
+  go(titles.indexOf(name));
+}
+function download() {
+  const url = URL.createObjectURL(
+    new Blob([report(s.value)], { type: "text/markdown;charset=utf-8" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "OpsPilot-" + s.value.start + ".md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+watch(
+  [page, state],
+  () => {
+    if (page.value !== 8) logTrace.value = 0;
+    if (page.value !== 17) {
+      traceId.value = 0;
+      focusIssue.value = "";
+    } else if (!s.value.traces.some((t) => t.id === traceId.value))
+      traceId.value = s.value.traces[0]?.id || probe(s.value);
+  },
+  { immediate: true, flush: "sync" },
+);
 function go(i: number) {
   location.hash = ids[i];
   menu.value = false;
@@ -245,6 +286,7 @@ const hosts = ["aliyun-server", "tencent-worker"];
 const filtered = computed(() =>
   s.value.logs.filter(
     (l) =>
+      (!logTrace.value || logTrace.value === l.trace) &&
       (!kind.value || l.kind === kind.value) &&
       l.msg.toLowerCase().includes(query.value.toLowerCase()),
   ),
@@ -342,13 +384,13 @@ function promptAction(name: string, description: string, accept: () => void) {
       ><button @click="menu = false" class="mobile"><X /></button>
     </div>
     <nav>
-      <template v-for="(title, i) in titles" :key="i">
+      <template v-for="i in navOrder" :key="i">
         <small v-if="groups[i]">{{ groups[i] }}</small>
         <a
           :href="'#' + ids[i]"
           :class="{ active: i === page }"
           @click="menu = false"
-          ><component :is="icons[i]" />{{ title
+          ><component :is="icons[i]" />{{ titles[i]
           }}<b v-if="i === 9 && count">{{ count }}</b></a
         >
       </template>
@@ -384,7 +426,9 @@ function promptAction(name: string, description: string, accept: () => void) {
           count ? count + " 项异常" : "系统正常"
         }}</span>
         <div class="spacer"></div>
-        <small>{{ time(now) }} · 模拟数据</small>
+        <button class="primary" v-if="page === 0" @click="diagnose()">
+          <Waypoints />故障诊断</button
+        ><small v-else>{{ time(now) }} · 模拟数据</small>
       </div>
       <div v-if="page === 0 || page === 3">
         <div class="metrics">
@@ -422,6 +466,14 @@ function promptAction(name: string, description: string, accept: () => void) {
         </div>
       </div>
       <div class="grid" :class="{ full: page !== 0 }">
+        <Diagnostics
+          v-if="page === 17"
+          :key="s.start"
+          :state="s"
+          :focus-issue="focusIssue"
+          v-model="traceId"
+          @open="related"
+        />
         <section v-if="[0, 3].includes(page)">
           <h2>
             资源趋势
@@ -627,7 +679,9 @@ function promptAction(name: string, description: string, accept: () => void) {
             ><small v-else>最近 150 条</small>
           </h2>
           <div class="buttons" v-if="page">
-            <input v-model="query" placeholder="搜索事件内容" /><select
+            <button v-if="logTrace" @click="logTrace = 0">
+              探测 #{{ logTrace }} ×</button
+            ><input v-model="query" placeholder="搜索事件内容" /><select
               v-model="kind"
             >
               <option value="">全部类型</option>
@@ -640,7 +694,13 @@ function promptAction(name: string, description: string, accept: () => void) {
             <small>{{ time(l.ts) }}</small><em
               :class="{ red: l.kind === '告警' }"
               >{{ l.kind }}</em
-            >{{ l.msg }}
+            >{{ l.msg
+            }}<button
+              v-if="page && l.trace && s.traces.some((t) => t.id === l.trace)"
+              @click="diagnose(l.trace)"
+            >
+              链路 #{{ l.trace }}
+            </button>
           </div>
           <p v-if="page && !filtered.length">没有匹配的记录</p>
         </section>
@@ -829,12 +889,14 @@ function promptAction(name: string, description: string, accept: () => void) {
               <b>{{ a[0] }}</b>
               <p>{{ a[2] }}</p>
             </div>
-            <button
+            <button @click="diagnose(0, a[0])">诊断</button
+            ><button
               v-if="page === 9"
               :disabled="s.ack.includes(a[0])"
               @click="act('确认 ' + a[0], () => s.ack.push(a[0]))"
             >
-              {{ s.ack.includes(a[0]) ? "已确认" : "确认" }}</button><button
+              {{ s.ack.includes(a[0]) ? "已确认" : "确认" }}</button
+            ><button
               v-if="page === 9"
               @click="
                 act(
@@ -974,6 +1036,10 @@ function promptAction(name: string, description: string, accept: () => void) {
               {{ faults[s.scenario][0] }} · {{ elapsed }} 秒 ·
               {{ s.end ? "已完成" : "进行中" }}
             </h3>
+            <div class="buttons">
+              <button @click="diagnose()">查看链路</button
+              ><button class="primary" @click="download">导出复盘</button>
+            </div>
             <p>推荐处理方式 · {{ faults[s.scenario][3] }}</p>
             <div
               class="event"
@@ -981,7 +1047,13 @@ function promptAction(name: string, description: string, accept: () => void) {
                 .filter((l) => l.ts >= s.start && (!s.end || l.ts <= s.end))
                 .reverse()"
             >
-              <small>{{ time(l.ts) }}</small>{{ l.msg }}
+              <small>{{ time(l.ts) }}</small>{{ l.msg
+              }}<button
+                v-if="page && l.trace && s.traces.some((t) => t.id === l.trace)"
+                @click="diagnose(l.trace)"
+              >
+                链路 #{{ l.trace }}
+              </button>
             </div></template
           >
           <p v-else>
@@ -990,7 +1062,7 @@ function promptAction(name: string, description: string, accept: () => void) {
         </section>
       </div>
       <button
-        v-if="count && ![9, 10].includes(page)"
+        v-if="count && ![9, 10, 17].includes(page)"
         class="incident"
         @click="go(9)"
       >

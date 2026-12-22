@@ -1,3 +1,4 @@
+import { snapshot, type Trace } from "./diagnostics.ts";
 export const names = [
   "gateway",
   "portfolio-api",
@@ -49,6 +50,8 @@ export function fresh() {
   const now = Date.now();
   return {
     scenario: -1,
+    traces: [] as Trace[],
+    serial: 0,
     start: 0,
     end: 0,
     stopped: [] as number[],
@@ -69,7 +72,7 @@ export function fresh() {
       { ts: now - 12000, msg: "健康巡检通过 · 所有服务可用", kind: "巡检" },
       { ts: now - 75000, msg: "蓝色版本 v2.4.1 已上线", kind: "发布" },
       { ts: now - 180000, msg: "文章库快照已复制到腾讯云", kind: "备份" },
-    ],
+    ] as { ts: number; msg: string; kind: string; trace?: number }[],
     ack: [] as string[],
     mute: [] as string[],
     report: "",
@@ -124,8 +127,26 @@ export function metrics(s: State, t: number) {
     +error.toFixed(2),
   ];
 }
-export function log(s: State, msg: string, kind = "操作") {
-  s.logs.unshift({ ts: Date.now(), msg, kind });
+export function probe(s: State) {
+  const trace = snapshot(s, alerts(s), ++s.serial);
+  s.traces.unshift(trace);
+  s.traces.length = Math.min(24, s.traces.length);
+  log(
+    s,
+    "诊断 #" +
+      trace.id +
+      " · " +
+      (trace.issues.join("、") || "全部通过") +
+      " · " +
+      trace.duration +
+      " ms",
+    "探测",
+    trace.id,
+  );
+  return trace.id;
+}
+export function log(s: State, msg: string, kind = "操作", trace?: number) {
+  s.logs.unshift({ ts: Date.now(), msg, kind, trace });
   s.logs.length = Math.min(s.logs.length, 150);
 }
 export function change(s: State, msg: string, fn: () => void, kind = "操作") {
@@ -133,16 +154,20 @@ export function change(s: State, msg: string, fn: () => void, kind = "操作") {
   fn();
   log(s, msg, kind);
   const current = alerts(s);
+  const changed =
+    old.map((a) => a[0]).join() !== current.map((a) => a[0]).join();
+  const trace = changed ? probe(s) : undefined;
   for (const a of current)
     if (!old.some((o) => o[0] === a[0]))
       log(
         s,
         a[2] + (s.mute.includes(a[0]) ? " · 已静默" : " · 模拟通知"),
         "告警",
+        trace,
       );
   for (const a of old)
     if (!current.some((n) => n[0] === a[0])) {
-      log(s, a[0] + " · 已恢复", "恢复");
+      log(s, a[0] + " · 已恢复", "恢复", trace);
       s.ack = s.ack.filter((x) => x !== a[0]); // Keep silence across recurrences.
     }
   if (!current.length && s.start && !s.end) {
