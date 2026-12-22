@@ -10,8 +10,8 @@ export default defineConfig({
     emptyOutDir: false,
     assetsDir: "service-assets",
     rollupOptions: {
-      input: ["index.html", "itsm/index.html", "wecom-desk/index.html"].map(
-        (p) => resolve("mini", p),
+      input: ["itsm/index.html", "wecom-desk/index.html"].map((p) =>
+        resolve("mini", p),
       ),
     },
   },

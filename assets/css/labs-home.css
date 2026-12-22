@@ -1,0 +1,33 @@
+.lab-gallery article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transition: border-color .2s, box-shadow .2s;
+}
+.lab-gallery article:is(:hover, :focus-within) {
+  border-color: var(--accent-a55);
+  box-shadow: var(--glow);
+}
+.lab-gallery .art {
+  color: var(--accent);
+  background:
+    radial-gradient(circle, var(--accent-a16) 1px, transparent 1px) center / 18px 18px,
+    radial-gradient(ellipse, var(--accent-a16), transparent 74%),
+    var(--accent-a08);
+  border-bottom: 1px solid var(--line);
+}
+.lab-gallery svg { width: min(44%, 118px); }
+.lab-gallery .cardinfo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.lab-gallery h2 { font-size: 24px; margin: 10px 0 6px; }
+.lab-gallery p { flex: 1; }
+.lab-gallery a::after { content: ""; position: absolute; inset: 0; }
+@media(max-width:820px) {
+  .lab-gallery article { display: grid; align-items: stretch; }
+  .lab-gallery .art { border: 0; border-right: 1px solid var(--line); }
+  .lab-gallery svg { width: 72%; }
+  .lab-gallery h2 { font-size: 19px; margin: 0 0 6px; }
+}

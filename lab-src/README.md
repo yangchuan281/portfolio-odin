@@ -22,4 +22,4 @@
 
 统一入口 /lab/ 提供三个项目。ITSM 位于 /lab/itsm/，可调整到期阈值、模拟时间、接单、续期并复检。WeCom Desk 位于 /lab/wecom-desk/，可以切换员工与客服视角，体验自助问答、人工排队、回复、退回与评分。两个实验室分别保存浏览器本地进度，重置只影响当前项目。
 
-在 lab-src 下运行 npm run services 可单独构建统一入口和两个工作台。npm run build 会同时构建 OpsPilot。部署时保留 lab/service-assets 下当前页面引用的资源。
+在 lab-src 下运行 npm run services 可单独构建两个工作台。统一入口 lab/index.html 是博客静态页面，与工作台分开维护，构建时会保留。npm run build 会同时构建 OpsPilot。部署时保留 lab/service-assets 下当前页面引用的资源。

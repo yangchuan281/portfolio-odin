@@ -62,7 +62,6 @@ h2,
 h4,
 header .wrap,
 footer,
-.tags,
 .record,
 .action {
   display: flex;
@@ -172,8 +171,7 @@ footer {
   color: #64778e;
   font-size: 13px;
 }
-em,
-.tags span {
+em {
   background: var(--light);
   color: var(--ink);
   font-size: 12px;
@@ -187,8 +185,7 @@ em.ok {
   background: #ddf7ed;
 }
 section,
-.stats div,
-.cards a {
+.stats div {
   background: #fff;
   border: 1px solid #dce5ee;
   border-radius: 15px;
@@ -196,8 +193,7 @@ section,
   min-width: 0;
 }
 .stats,
-.split,
-.cards {
+.split {
   display: grid;
   gap: 18px;
   grid-template-columns: repeat(4, 1fr);
@@ -429,95 +425,7 @@ footer {
   justify-content: center;
   padding: 28px 0;
 }
-.intro {
-  padding: 64px 0 34px;
-}
-.intro h1 {
-  font-size: clamp(34px, 5vw, 54px);
-  letter-spacing: -1px;
-  margin: 6px 0;
-}
-.intro small {
-  font: 600 12px monospace;
-  letter-spacing: 2px;
-  color: var(--ink);
-}
-.intro p {
-  font-size: 16px;
-}
-.cards {
-  grid-template-columns: repeat(3, 1fr);
-}
-.cards a {
-  overflow: hidden;
-  transition: transform 0.2s;
-}
-.cards a:hover {
-  transform: translateY(-4px);
-}
-.illustration {
-  position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(#ffffff22 1px, transparent 1px) 0 0/17px 17px,
-    linear-gradient(120deg, var(--deep), var(--ink));
-  height: 185px;
-  overflow: hidden;
-}
-.illustration small {
-  position: absolute;
-  top: 18px;
-  left: 20px;
-  color: white;
-  font-weight: 600;
-}
-.illustration svg,
-.rings {
-  position: absolute;
-  top: 55%;
-  left: 65%;
-  transform: translate(-50%, -50%);
-  width: 74px;
-  height: 74px;
-  color: #fff;
-  stroke-width: 1.35;
-}
-.rings {
-  width: 134px;
-  height: 134px;
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 1px #ffffff40,
-    0 0 0 22px #ffffff0b,
-    0 0 0 44px #ffffff09;
-}
-article {
-  padding: 22px;
-}
-article h2 {
-  font-size: 22px;
-  justify-content: space-between;
-}
-article p {
-  min-height: 64px;
-  margin: 8px 0;
-  font-size: 14px;
-}
-.tags {
-  flex-wrap: wrap;
-  gap: 5px;
-}
 @media (max-width: 900px) {
-  .cards {
-    grid-template-columns: 1fr;
-  }
-  .cards a {
-    display: grid;
-    grid-template-columns: 32% auto;
-  }
-  .illustration {
-    height: 100%;
-  }
   .stats div {
     padding: 12px;
   }
@@ -600,30 +508,6 @@ article p {
   }
   .action div {
     width: 100%;
-  }
-  .intro {
-    padding: 28px 0;
-  }
-  .cards a {
-    display: block;
-  }
-  .illustration {
-    height: 126px;
-  }
-  .illustration svg,
-  .rings {
-    left: 75%;
-  }
-  .illustration svg {
-    width: 52px;
-    height: 52px;
-  }
-  article {
-    padding: 16px;
-  }
-  article p {
-    min-height: 0;
-    margin-bottom: 14px;
   }
   .feed {
     padding: 13px;
