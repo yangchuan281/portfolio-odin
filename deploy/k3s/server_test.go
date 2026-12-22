@@ -8,7 +8,7 @@ import (
 
 func TestSite(t *testing.T) {
 	h := handler()
-	for p, status := range map[string]int{"/": 200, "/index.html": 200, "/about": 301, "/about/": 200, "/demo/": 200, "/projects.html": 200, "/status/": 200, "/projects/ops-pilot.html": 200, "/assets/js/main.js": 200, "/assets/xiuhu.pdf": 200, "/assets/": 404, "/.git/config": 404, "/blog/": 404, "/not-found": 404} {
+	for p, status := range map[string]int{"/": 200, "/index.html": 200, "/about": 301, "/about/": 200, "/demo/": 200, "/lab/opspilot/": 200, "/projects.html": 200, "/status/": 200, "/projects/ops-pilot.html": 200, "/assets/js/main.js": 200, "/assets/xiuhu.pdf": 200, "/assets/": 404, "/.git/config": 404, "/blog/": 404, "/not-found": 404} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", p, nil))
 		if w.Code != status || status == 200 && (w.Body.Len() == 0 || w.Header().Get("ETag") == "") {

@@ -2,7 +2,7 @@ name: Portfolio K3s
 on:
   push:
     branches: [codex/portfolio-k3s, main]
-    paths: ["*.html", "about/**", "assets/**", "projects/**", "status/**", "demo/**", "robots.txt", "sitemap.xml", "deploy/k3s/**", ".github/workflows/portfolio-k3s.yml"]
+    paths: ["*.html", "about/**", "assets/**", "projects/**", "status/**", "demo/**", "lab/**", "robots.txt", "sitemap.xml", "deploy/k3s/**", ".github/workflows/portfolio-k3s.yml"]
   workflow_dispatch:
 permissions:
   contents: read

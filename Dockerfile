@@ -17,6 +17,7 @@ COPY index.html /usr/share/nginx/html/index.html
 COPY projects.html /usr/share/nginx/html/projects.html
 COPY about/ /usr/share/nginx/html/about/
 COPY status/ /usr/share/nginx/html/status/
+COPY lab/ /usr/share/nginx/html/lab/
 COPY demo/ /usr/share/nginx/html/demo/
 COPY projects/ /usr/share/nginx/html/projects/
 COPY robots.txt /usr/share/nginx/html/robots.txt

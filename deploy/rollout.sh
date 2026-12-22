@@ -5,7 +5,7 @@ revision=$2
 domain=$3
 stage=$PWD
 [[ "$root" == /* && "$root" != / && "$stage" == "$root"/.releases/stage.???????? ]] || exit 2
-files=(index.html projects.html projects about demo status assets robots.txt sitemap.xml nginx.conf Dockerfile docker-compose.yml)
+files=(index.html projects.html projects about demo lab status assets robots.txt sitemap.xml nginx.conf Dockerfile docker-compose.yml)
 compose=(docker compose -p odin-portfolio)
 check() {
   local url code

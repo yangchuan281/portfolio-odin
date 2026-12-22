@@ -6,7 +6,7 @@ root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
 stage="$root/.releases/stage.12345678"
 mkdir -p "$stage" "$root/bin"
-for file in index.html projects.html projects about demo status assets robots.txt sitemap.xml nginx.conf Dockerfile docker-compose.yml; do
+for file in index.html projects.html projects about demo lab status assets robots.txt sitemap.xml nginx.conf Dockerfile docker-compose.yml; do
   echo old > "$root/$file"
   echo new > "$stage/$file"
 done

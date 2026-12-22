@@ -98,7 +98,11 @@
     });
     if(index===0){
       const sandbox=element('div');
-      host.replaceChildren(tabs,sandbox);
+      const entry=element('div',null,'lab-entry');
+      const link=element('a',t('进入高级仿真实验室 ↗','Open advanced lab ↗'));
+      link.href='/lab/opspilot/';
+      entry.append(element('strong',t('OpsPilot · 快速体验','OpsPilot · Quick demo')),link);
+      host.replaceChildren(tabs,entry,sandbox);
       window.mountSandbox(sandbox);
       if(location.hash.endsWith('-arch'))sandbox.querySelector('.sim-map').scrollIntoView({block:'center'});
       return;

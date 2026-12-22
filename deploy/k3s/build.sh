@@ -4,7 +4,7 @@ set -euo pipefail
 work=$(mktemp -d)
 cp deploy/k3s/{Dockerfile,go.mod,*.go} "$work/"
 mkdir "$work/public"
-git archive HEAD index.html projects.html projects about status demo assets robots.txt sitemap.xml | tar xf - -C "$work/public"
+git archive HEAD index.html projects.html projects about status demo lab assets robots.txt sitemap.xml | tar xf - -C "$work/public"
 out=$PWD
 cd "$work"
 export GOOS=linux GOARCH=amd64 CGO_ENABLED=0 GOPROXY=off
