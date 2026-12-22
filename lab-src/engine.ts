@@ -64,6 +64,16 @@ export function fresh() {
     bad: false,
     rollback: 0,
     drift: false,
+    chat: [] as {
+      q: string;
+      text: string;
+      ts: number;
+      page: number;
+      issue?: string;
+      trace?: number;
+    }[],
+    builds: [] as Build[],
+    buildNumber: 0,
     build: 0,
     buildTime: 0,
     release: 1,
@@ -222,24 +232,75 @@ export function tick(s: State, now: number) {
       },
       "发布",
     );
-  if (s.buildTime && now >= s.buildTime) {
+
+  while (s.buildTime && now >= s.buildTime) {
+    const run = s.builds[0];
+    const step = s.build;
+    const failed =
+      run?.fail === step || (step === 3 && (s.link || s.weight > 0));
+    const reason =
+      run?.fail === step
+        ? failures[step]
+        : s.link
+          ? "跨云隧道不可达"
+          : "绿色环境仍在接收流量";
+    const message = stages[step] + (failed ? "失败 · " + reason : "完成");
+    if (run) {
+      run.events.push({ time: s.buildTime, text: message });
+      run.status = failed ? "失败" : step === 3 ? "成功" : "运行中";
+    }
+    log(s, message, "CI/CD");
+    if (failed) {
+      s.buildTime = 0;
+      break;
+    }
     s.build++;
-    s.buildTime = s.build === 4 ? 0 : now + 1500;
-    if (s.build === 4) {
-      s.bad = false;
+    s.buildTime = step === 3 ? 0 : s.buildTime + 1800;
+    if (step === 3) {
       s.release++;
+      s.bad = false;
       s.rollback = 0;
     }
-    log(
-      s,
-      [
-        "",
-        "单元测试",
-        "构建镜像",
-        "推送仓库",
-        "部署至绿色环境 v2.5." + s.release,
-      ][s.build] + " · 完成",
-      "CI/CD",
-    );
   }
+}
+export const stages = ["单元测试", "构建镜像", "推送仓库", "部署绿色环境"];
+export const failures = [
+  "健康检查断言未通过",
+  "构建上下文缺少静态文件",
+  "私有仓库响应超时",
+  "新 Pod 就绪探针失败",
+];
+export type Build = {
+  number: number;
+  version: number;
+  fail: number;
+  status: string;
+  events: { time: number; text: string }[];
+};
+export function launch(s: State, fail = -1) {
+  if (s.buildTime || s.weight) return false;
+  const now = Date.now();
+  s.buildNumber++;
+  s.builds.unshift({
+    number: s.buildNumber,
+    version: s.release + 1,
+    fail,
+    status: "运行中",
+    events: [{ time: now, text: "main → portfolio-web · 开始执行" }],
+  });
+  s.builds.length = Math.min(8, s.builds.length);
+  s.build = 0;
+  s.buildTime = now + 1800;
+  log(s, "启动流水线 #" + s.buildNumber, "CI/CD");
+  return true;
+}
+export function cancel(s: State) {
+  if (!s.buildTime) return;
+  s.buildTime = 0;
+  const run = s.builds[0];
+  if (run) {
+    run.status = "已取消";
+    run.events.push({ time: Date.now(), text: "手动取消，保留原镜像" });
+  }
+  log(s, "取消流水线 #" + s.buildNumber, "CI/CD");
 }

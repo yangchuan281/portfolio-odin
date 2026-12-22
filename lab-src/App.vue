@@ -28,9 +28,8 @@ import {
   Globe,
   ArrowLeft,
   TriangleAlert,
-  CheckCircle2,
   Clock3,
-  Play,
+  Monitor,
   Waypoints,
   ClipboardList,
 } from "lucide-vue-next";
@@ -48,6 +47,9 @@ import {
   tick,
   route,
 } from "./engine.ts";
+import Board from "./Board.vue";
+import Pipeline from "./Pipeline.vue";
+import Assistant from "./Assistant.vue";
 import Diagnostics from "./Diagnostics.vue";
 import { report } from "./diagnostics.ts";
 const titles = [
@@ -69,6 +71,7 @@ const titles = [
   "操作审计",
   "演练复盘",
   "故障诊断",
+  "全局大屏",
 ];
 const icons = [
   LayoutDashboard,
@@ -89,6 +92,7 @@ const icons = [
   ShieldCheck,
   ClipboardList,
   Waypoints,
+  Monitor,
 ];
 const groups: Record<number, string> = {
   0: "总览",
@@ -114,8 +118,6 @@ const state = ref(read()),
   previewGreen = ref(false),
   host = ref(0),
   query = ref(""),
-  ask = ref(""),
-  question = ref(""),
   kind = ref(""),
   metric = ref(0);
 const s = computed(() => state.value);
@@ -138,8 +140,9 @@ const ids = [
   "audit",
   "report",
   "diagnostics",
+  "wall",
 ];
-const navOrder = [0, 17, ...ids.slice(1, 17).map((_, i) => i + 1)];
+const navOrder = [0, 18, 17, ...ids.slice(1, 17).map((_, i) => i + 1)];
 const page = ref(Math.max(0, ids.indexOf(location.hash.slice(1))));
 const traceId = ref(0),
   focusIssue = ref(""),
@@ -249,8 +252,7 @@ function start(i: number) {
       state.value = scene(i);
       history.value = trend();
       modal.value = false;
-      question.value = "";
-      ask.value = "";
+
       go(i === 3 ? 7 : 0);
     },
   );
@@ -291,37 +293,6 @@ const filtered = computed(() =>
       l.msg.toLowerCase().includes(query.value.toLowerCase()),
   ),
 );
-const answer = computed(() => {
-  const q = question.value,
-    t = s.value;
-  if (/内存|CPU/i.test(q))
-    return (
-      "CPU " +
-      last.value[0] +
-      "% · 内存 " +
-      last.value[1] +
-      "%" +
-      (t.ram ? "。worker 缓存过高，建议在监控中心回收。" : "")
-    );
-  if (/发布|流量|版本/.test(q))
-    return (
-      "蓝色 " +
-      (100 - t.weight) +
-      "%，绿色 " +
-      t.weight +
-      "%。" +
-      (t.bad
-        ? "绿色镜像存在故障，建议保持蓝色并重新构建。"
-        : "当前候选镜像正常。")
-    );
-  if (/容器/.test(q))
-    return t.stopped.length
-      ? "已停止 " + t.stopped.map((i) => names[i]).join("、")
-      : "所有容器正在运行。";
-  return count.value
-    ? alarms.value.map((a) => a[0] + "，建议" + a[3]).join("。")
-    : "未检测到活跃故障。可以查询内存、容器或发布流量。";
-});
 function requestTraffic(n: number) {
   if (n === 100) {
     promptAction(
@@ -343,7 +314,6 @@ const success = computed(
     100 -
     history.value.reduce((n, row) => n + row[3], 0) / history.value.length,
 );
-const steps = ["单元测试", "构建镜像", "推送仓库", "部署绿色环境"];
 const replicas = computed(
   () =>
     s.value.replicas -
@@ -430,6 +400,18 @@ function promptAction(name: string, description: string, accept: () => void) {
           <Waypoints />故障诊断</button
         ><small v-else>{{ time(now) }} · 模拟数据</small>
       </div>
+      <details v-if="page === 0" class="guide">
+        <summary>第一次体验？选择一条操作路线</summary>
+        <div class="buttons">
+          <button @click="go(18)">浏览跨云大屏 →</button
+          ><button @click="go(6)">构建并灰度发布 →</button
+          ><button @click="start(6)">排查多服务故障 →</button
+          ><button @click="go(10)">向运维助手提问 →</button>
+        </div>
+        <p>
+          所有数据都在此浏览器中模拟。切换挑战会替换当前进度，完成后可在演练复盘中导出报告。
+        </p>
+      </details>
       <div v-if="page === 0 || page === 3">
         <div class="metrics">
           <button
@@ -536,7 +518,7 @@ function promptAction(name: string, description: string, accept: () => void) {
             <button @click="fix(1)">限制缓存并回收</button>
           </div>
         </section>
-        <section v-if="page === 0 || page === 1" class="net">
+        <section v-if="page === 0" class="net">
           <h2>
             跨云拓扑
             <button @click="go(page ? 2 : 1)">
@@ -565,28 +547,6 @@ function promptAction(name: string, description: string, accept: () => void) {
               <span>● {{ s.link ? "1 / 2" : "2 / 2" }} 节点在线</span
               ><span>● {{ replicas }} / {{ s.replicas }} Pod 就绪</span>
             </div>
-          </div>
-        </section>
-        <section v-if="page === 1">
-          <h2>服务依赖与可用性</h2>
-          <div class="line">
-            网关 → API → PostgreSQL / Redis
-            <button @click="go(4)">查看依赖</button>
-          </div>
-          <div class="line">
-            最近 80 秒 · 等权采样可用性 {{ success.toFixed(2) }}%<em
-              :class="{ red: success < 99.9 }"
-              >SLO 99.9% · 错误预算剩余
-              {{ Math.max(0, (success - 99.9) * 1000).toFixed(1) }}%</em
-            >
-          </div>
-          <div class="line">
-            瞬时成功率 {{ (100 - last[3]).toFixed(2) }}% · 目标 99.9%<button
-              @click="fix(4)"
-              :disabled="!s.link"
-            >
-              重建跨云隧道
-            </button>
           </div>
         </section>
         <section v-if="page === 0 || page === 7">
@@ -812,70 +772,39 @@ function promptAction(name: string, description: string, accept: () => void) {
             </button>
           </div>
         </section>
-        <section v-if="page === 6">
-          <h2>portfolio-web <small>main → registry → K3s</small></h2>
-          <p>流水线将新版本部署至零流量的绿色环境。</p>
-          <div class="line" v-for="(step, i) in steps">
-            <component :is="i < s.build ? CheckCircle2 : Clock3" />{{ step
-            }}<em>{{
-              i < s.build
-                ? "通过"
-                : s.buildTime && s.build === i
-                  ? "执行中"
-                  : "等待"
-            }}</em>
-          </div>
-          <div class="line">
-            <button
-              class="primary"
-              :disabled="!!s.buildTime || !!s.weight"
-              @click="
-                act(
-                  '开始构建',
-                  () => {
-                    s.build = 0;
-                    s.buildTime = Date.now() + 1500;
-                  },
-                  'CI/CD',
-                )
-              "
-            >
-              <Play />运行流水线</button
-            ><span v-if="s.weight">请先将绿色流量调为 0%</span
-            ><button @click="go(7)">灰度发布 →</button>
-          </div>
-        </section>
-        <section v-if="page === 9 || page === 10">
+        <Board
+          v-if="page === 1 || page === 18"
+          :key="page"
+          :s="s"
+          :wall="page === 18"
+          :series="history"
+          :now="now"
+          :ready="replicas"
+          :success="success"
+          @go="go"
+          @host="
+            (i) => {
+              host = i;
+              go(2);
+            }
+          "
+          @diagnose="diagnose()"
+          @fix="fix(4)"
+        />
+        <Pipeline v-if="page === 6" :s="s" @go="go" />
+        <Assistant
+          v-if="page === 10"
+          :s="s"
+          :values="last"
+          :titles="titles"
+          @go="go"
+          @diagnose="diagnose"
+          @confirm="promptAction"
+        />
+        <section v-if="page === 9">
           <h2>
-            {{ page === 9 ? "活跃告警" : "OpsPilot 助手 · 本地规则模拟"
-            }}<small>{{ count }} 项</small>
+            活跃告警 <small>{{ count }} 项</small>
           </h2>
-          <template v-if="page === 10"
-            ><div class="buttons">
-              <button
-                v-for="q in ['故障原因', '内存使用率', '容器状态', '发布流量']"
-                @click="question = q"
-              >
-                {{ q }}
-              </button>
-            </div>
-            <form
-              class="buttons"
-              @submit.prevent="
-                question = ask;
-                ask = '';
-              "
-            >
-              <input
-                required
-                v-model="ask"
-                placeholder="查询内存、容器、流量或故障"
-              /><button class="primary">查询</button>
-            </form>
-            <div class="banner">
-              {{ question || "故障分析" }} · {{ answer }}
-            </div></template
-          >
           <div class="line" v-if="s.mute.length">
             静默中 · {{ s.mute.join("、")
             }}<button @click="act('清除静默', () => (s.mute = []))">
@@ -1062,7 +991,7 @@ function promptAction(name: string, description: string, accept: () => void) {
         </section>
       </div>
       <button
-        v-if="count && ![9, 10, 17].includes(page)"
+        v-if="count && ![9, 10, 17, 18].includes(page)"
         class="incident"
         @click="go(9)"
       >
